@@ -75,8 +75,13 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 .slot{border-top:1.5px dashed var(--dash);padding:8px 0}
 .slot:first-of-type{border-top:0}
 .slot-h{display:flex;justify-content:space-between;font-size:13px;font-weight:800;color:var(--mut)}
-.it{display:flex;align-items:center;gap:4px;padding:2px 0}
-.it .nm{flex:1;font-weight:700;background:none;border:0;color:var(--ink);text-align:left;font:700 15px Nunito,sans-serif;cursor:pointer;padding:4px 0}
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;align-items:center;padding:6px 0}
+.it .nm{font-weight:700;background:none;border:0;color:var(--ink);text-align:left;font:700 15px/1.3 Nunito,sans-serif;cursor:pointer;padding:2px 0;overflow-wrap:anywhere}
+.it .nm:disabled{cursor:default}
+.it .por{font-size:13px;color:var(--mut);font-weight:600;line-height:1.3}
+.it .acts{display:flex;gap:0;justify-self:end;margin-right:-6px}
+.it .acts .ibtn{min-width:34px;min-height:34px}
+.it .lo{font-size:12px;font-weight:700;color:var(--mut);background:var(--track);border-radius:99px;padding:1px 8px;margin-left:4px;white-space:nowrap;vertical-align:1px}
 .num{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--mut);font-size:14px}
 .add{width:100%;margin-top:4px;color:var(--mut)}
 .custom{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:6px;margin-top:6px}
@@ -278,12 +283,16 @@ function genDay(locked,avoid){
     if(locked.some(i=>i.carry))sc+=out.filter(i=>!i.carry&&!i.lock&&isBatch(RM[i.rid])).length*45;
     {const nb=out.filter(i=>!i.carry&&isBatch(RM[i.rid])).length;if(nb>1)sc+=(nb-1)*40;}
     if(bud){const dc=dayCost(out);sc+=dc*0.35+Math.max(0,dc-dayB)*3;}
+    if(needMeat()&&!dayHasMeat(out))sc+=600;
     sc+=Math.random()*20;
     if(sc<bs){bs=sc;best=out;}
   }
   const order={b:0,l:1,d:2,s:3};return best.sort((a,b)=>order[a.slot]-order[b.slot]);
 }
 const batchDays=()=>Math.max(1,+(S.batchDays??2)||2);
+const hasMeat=r=>!!r&&r.ingredients.some(g=>g.g==="Мясо и рыба"&&g.n!=="Крабовые палочки");
+const needMeat=()=>S.needMeat!==false;
+const dayHasMeat=items=>items.some(i=>i.slot!=="s"&&hasMeat(RM[i.rid]));
 const isBatch=r=>r&&(r.serves||1)>1&&!r.meals.includes("s");
 function leftoversFor(s,taken){const res=[],bd=batchDays();
   for(let k=1;k<bd;k++){for(const it of(peek(addD(s,-k))?.items||[])){const r=RM[it.rid];if(!isBatch(r)||it.carry||it.slot==="s")continue;
@@ -304,6 +313,7 @@ function fillWeek(all){const bud=hasPrices()?budget():0;if(!bud)return fillWeekO
 function fillWeekOnce(all){weekDates().forEach(s=>{if(all||!peek(s)?.items.length)fillDay(s);});}
 function swapItem(s,idx){const d=D(s),it=d.items[idx];if(!it)return;const cur=it.rid?RM[it.rid]:null;const meal=it.slot==="s"?"s":it.slot;
   const used=d.items.map(i=>i.rid);let cand=pool(meal).filter(r=>r.id!==it.rid&&!used.includes(r.id)&&r.kcal>0);
+  if(needMeat()&&it.slot!=="s"&&hasMeat(cur)&&!dayHasMeat(d.items.filter((_,j)=>j!==idx))){const m=cand.filter(hasMeat);if(m.length)cand=m;}
   if(cur){const near=cand.filter(r=>Math.abs(r.kcal-cur.kcal)<=110);if(near.length)cand=near;}
   if(!cand.length)return;d.items[idx]={slot:it.slot,rid:rnd(cand).id};}
 
@@ -338,7 +348,7 @@ function ribbon(){if(!S.start)return"";return `<div class="ribbon" aria-label="3
 function optsFor(){return Object.entries(MEALCAT).map(([m,l])=>`<optgroup label="${l}">${allR().filter(r=>r.meals[0]===m).map(r=>`<option value="${esc(r.id)}">${esc(r.name)} — ${r.kcal} ккал</option>`).join("")}</optgroup>`).join("");}
 function mealList(s,compact){const d=D(s);const opts=optsFor();
   return MEALS.map(([m,l])=>{const its=d.items.map((it,i)=>[it,i]).filter(([it])=>it.slot===m);
-    return `<div class="slot"><div class="slot-h"><span>${l}</span><span>${sumK(its.map(x=>x[0]))} ккал</span></div>${its.map(([it,i])=>`<div class="it"><button class="nm" data-open="${esc(it.rid||"")}" ${it.rid?"":"disabled"}>${esc(rn(it))}${it.carry?' <span class="mut">· остатки</span>':""}${it.rid&&RM[it.rid]?.portion?`<br><span class="mut" style="font-weight:600;font-size:13px">${extra()?"тебе ":""}≈ ${portTxt(RM[it.rid])}${extra()?" · мужу ≈ "+portTxt(RM[it.rid],extra()):""}</span>`:""}</button><span class="num">${rk(it)} ккал${compact?"":" · "+rp(it)+" г белка"}</span>${it.rid?`<button class="ibtn${it.lock?" on":""}" data-lock="${i}" data-date="${s}" aria-label="${it.lock?"Открепить":"Закрепить"}" aria-pressed="${!!it.lock}">${ico("lock")}</button><button class="ibtn" data-swap="${i}" data-date="${s}" aria-label="Другое блюдо">${ico("swap")}</button>`:""}<button class="ibtn" data-del="${i}" data-date="${s}" aria-label="Убрать">${ico("x")}</button></div>`).join("")}${compact?"":`<select class="add" data-add="${m}" data-date="${s}" aria-label="Добавить: ${l}"><option value="">+ добавить блюдо</option>${opts}<option value="_c">Своё блюдо…</option></select><div class="custom" data-cf="${m}" hidden><input placeholder="Название" data-cn><input type="number" inputmode="numeric" placeholder="ккал" data-ck><input type="number" inputmode="numeric" placeholder="белок, г" data-cp><button class="btn sm" data-cadd="${m}" data-date="${s}">Ок</button></div>`}</div>`;}).join("");}
+    return `<div class="slot"><div class="slot-h"><span>${l}</span><span>${sumK(its.map(x=>x[0]))} ккал</span></div>${its.map(([it,i])=>{const r=it.rid?RM[it.rid]:null;return `<div class="it"><button class="nm" data-open="${esc(it.rid||"")}" ${it.rid?"":"disabled"}>${esc(rn(it))}${it.carry?'<span class="lo">остатки</span>':""}</button><span class="num">${rk(it)} ккал</span><span class="por">${r?.portion?`${extra()?"тебе ":""}≈ ${portTxt(r)}${extra()?" · мужу ≈ "+portTxt(r,extra()):""}`:""}${compact?"":`${r?.portion?" · ":""}${rp(it)} г белка`}</span><span class="acts">${it.rid?`<button class="ibtn${it.lock?" on":""}" data-lock="${i}" data-date="${s}" aria-label="${it.lock?"Открепить":"Закрепить"}" aria-pressed="${!!it.lock}">${ico("lock")}</button><button class="ibtn" data-swap="${i}" data-date="${s}" aria-label="Другое блюдо">${ico("swap")}</button>`:""}<button class="ibtn" data-del="${i}" data-date="${s}" aria-label="Убрать">${ico("x")}</button></span></div>`;}).join("")}${compact?"":`<select class="add" data-add="${m}" data-date="${s}" aria-label="Добавить: ${l}"><option value="">+ добавить блюдо</option>${opts}<option value="_c">Своё блюдо…</option></select><div class="custom" data-cf="${m}" hidden><input placeholder="Название" data-cn><input type="number" inputmode="numeric" placeholder="ккал" data-ck><input type="number" inputmode="numeric" placeholder="белок, г" data-cp><button class="btn sm" data-cadd="${m}" data-date="${s}">Ок</button></div>`}</div>`;}).join("");}
 function vToday(){
   const s=cur,d=D(s),n=dnum(s),t=T(),k=sumK(d.items),p=sumP(d.items),pct=Math.min(k/t.kcal,1)*100,tr=schedFor(s),types=C.training?.types||{};
   const pose=score(s)===4?"done":tr==="rest"&&!d.items.length?"sleep":d.items.length?"eat":"hello";
@@ -450,7 +460,7 @@ function vSettings(){const meta=C?`${C.generated?"Заполнено по анк
   <p class="mut">Плов, суп, котлеты и другие блюда «на несколько порций» готовятся одной партией. На следующий день они сами встают в меню как остатки.</p>
   <p class="mut">Калории в «Сегодня» считаются только по твоей порции. Покупки и цены — на всех.</p></div>
   ${hasPrices()?`<div class="card"><h3>Цены продуктов</h3><p class="mut">${esc(C.pricesNote||"Примерные цены.")}</p><details><summary>Поправить цены (${Object.keys(C.prices).length})</summary><div class="scroll"><table><tbody>${Object.keys(C.prices).sort((a,b)=>a.localeCompare(b)).map(n=>{const p=priceOf(n),ov=S.priceOv?.[n]!=null&&S.priceOv[n]!=="";return `<tr><td>${esc(n)}${ov?' <span class="mut">· своя</span>':""}</td><td><input type="number" step="0.5" inputmode="decimal" data-price="${esc(n)}" value="${esc(p.price)}" style="width:100px" aria-label="Цена: ${esc(n)}"></td><td class="mut">₽ за ${esc(p.per)}</td></tr>`;}).join("")}</tbody></table></div><button class="btn sm" data-act="resetprices" style="margin-top:8px">Вернуть цены из файла</button></details></div>`:""}
-  <div class="card"><h3>Сладкое в меню</h3><label class="chk"><input type="checkbox" id="sweetC" ${S.sweet!==false?"checked":""}><span>Добавлять «сладкое дня» при составлении меню</span></label></div></div>
+  <div class="card"><h3>Составление меню</h3><label class="chk"><input type="checkbox" id="sweetC" ${S.sweet!==false?"checked":""}><span>Добавлять «сладкое дня»</span></label><label class="chk" style="margin-top:10px"><input type="checkbox" id="meatC" ${needMeat()?"checked":""}><span>В каждом дне — хотя бы одно блюдо с мясом или рыбой</span></label></div></div>
   <div class="stack">${C?.generated?`<div class="card"><h3>Анкета</h3><p>Поменялся вес или расписание? Пересчитай калории, белок и тренировки — отметки и блюда останутся.</p><a class="btn pri" href="#setup" style="text-decoration:none;display:inline-flex;align-items:center">Изменить анкету</a></div>`:""}<div class="card"><h3>Файл наполнения</h3><p class="mut">${meta}</p><p>${C?.generated?"Если у тебя есть готовый файл с планом и рецептами, загрузи его — он заменит анкету, твои отметки и свои блюда останутся.":"Чтобы обновить план или рецепты, загрузи новую версию challenge.json — твои отметки останутся."}</p>${fileBtn("fContent","Загрузить challenge.json")}</div>
   <div class="card"><h3>Резервная копия</h3><p>Сохраняет отметки, меню, замеры и настройки. Ей же переносятся данные на другое устройство.</p><div class="row"><button class="btn pri" data-act="export">Скачать копию</button>${fileBtn("fBackup","Восстановить из копии")}</div></div>
   <div class="card"><h3>Начать заново</h3><p class="mut">Стирает отметки и замеры на этом устройстве. Файл наполнения останется.</p><button class="btn" data-act="wipe">${wipeAsk?"Точно стереть? Нажми ещё раз":"Стереть мои данные"}</button></div></div></div>`;}
@@ -620,6 +630,7 @@ document.addEventListener("change",e=>{const t=e.target,ds=t.dataset;
   if(t.id==="showHidden"){showHidden=t.checked;render();return;}
   if(t.id==="shopRange"){shopRange=t.value;render();return;}
   if(t.id==="sweetC"){S.sweet=t.checked;save();return;}
+  if(t.id==="meatC"){S.needMeat=t.checked;save();return;}
   if(ds.scale){S.scaleSel=S.scaleSel||{};S.scaleSel[ds.scale]=+t.value;save();openRid=ds.scale;render();return;}
   if(t.id==="batchSel"){S.batchDays=+t.value;save();return;}
   if(t.id==="budIn"){S.budget=t.value===""?null:Math.max(0,+t.value);save();return;}
