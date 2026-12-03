@@ -1,5 +1,5 @@
 // Офлайн-кэш для «Челлендж 30». При обновлении приложения увеличь номер версии.
-const VERSION = "c30-v5";
+const VERSION = "c30-v6";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png"];
 
 self.addEventListener("install", (e) => {
