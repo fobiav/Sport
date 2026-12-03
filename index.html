@@ -388,7 +388,7 @@ function vRecipes(){
 function weekDates(){const f=S.weekFrom&&S.weekFrom>=addD(today(),-30)?S.weekFrom:today();return Array.from({length:7},(_,i)=>addD(f,i));}
 function vWeek(){const ds=weekDates();
   return `<div class="head"><div class="t"><h1>Меню на неделю</h1><span class="mut">${fmtDate(ds[0])} — ${fmtDate(ds[6])}. Плов, суп и другие заготовки готовятся партией: на следующие дни они встают в меню как «остатки». Закреплённые блюда остаются.</span></div>${puh("eat",100,"Пух с миской")}</div>
-  <div class="row" style="margin-bottom:14px"><button class="btn sm" data-wk="-7">‹ Неделя</button><button class="btn sm" data-wk="0">С сегодня</button><button class="btn sm" data-wk="7">Неделя ›</button><button class="btn pri" data-act="genweek">Составить пустые дни</button><button class="btn" data-act="regenweek">Пересоставить всё</button><button class="btn" data-act="wipeweek">${weekWipeAsk?"Точно стереть всю неделю?":"Стереть неделю"}</button><a class="btn" href="#shop" data-act="shopweek" style="text-decoration:none;display:inline-flex;align-items:center">Список покупок</a></div>
+  <div class="row" style="margin-bottom:14px"><button class="btn sm" data-wk="-7">‹ Неделя</button><button class="btn sm" data-wk="0">С сегодня</button><button class="btn sm" data-wk="7">Неделя ›</button><button class="btn pri" data-act="genweek">Составить пустые дни</button><button class="btn" data-act="regenweek">Пересоставить всё</button><button class="btn" data-act="wipeweek">${weekWipeAsk?"Точно стереть всю неделю?":"Стереть неделю"}</button><a class="btn" href="#shop" data-act="shopweek" style="text-decoration:none;display:inline-flex;align-items:center">Список покупок</a><button class="btn" data-act="expweek">Скачать меню</button></div>${expPanel("week")}
   ${hasPrices()?(()=>{const sh=shopFor(ds),bud=budget();return `<div class="card ${bud&&sh.total>bud?"":"task"}" style="margin-bottom:14px"><div class="row" style="justify-content:space-between"><span><b>Покупки на эти 7 дней ≈ ${rub(sh.total)}</b>${bud?` из ${rub(bud)}`:""}${extra()?" · на двоих":""}</span>${bud?`<span class="mut">${sh.total<=bud?"укладываемся":"больше бюджета на "+rub(sh.total-bud)}</span>`:""}</div>${bud?`<div class="bar" style="margin-top:8px"><i style="width:${Math.min(sh.total/bud,1)*100}%;${sh.total>bud?"background:var(--warn)":""}"></i></div>`:""}</div>`;})():""}
   <div class="week">${ds.map(s=>{const d=peek(s)||{items:[]};const n=dnum(s);return `<div class="card day"><div class="row" style="justify-content:space-between"><b>${WD[parse(s).getDay()]}, ${fmtDate(s)}</b><span class="num">${n>=1&&n<=30?"день "+n:""}</span></div><div class="mut">${sumK(d.items)} ккал · ${sumP(d.items)} г белка${hasPrices()&&d.items.length?" · ≈ "+rub(dayCost(d.items)):""}</div>${d.items.length?mealList(s,true):'<p class="mut">Пока пусто</p>'}<div class="row"><button class="btn sm" data-genday="${s}">${ico("dice",' width="16" height="16"')} Составить</button><button class="btn sm" data-day="${s}">Открыть</button>${d.items.length?`<button class="btn sm" data-clearday="${s}">Стереть день</button>`:""}</div></div>`;}).join("")}</div>`;
 }
@@ -399,7 +399,7 @@ function vShop(){const ds=shopDates(),{items,spice,total,unpriced}=shopFor(ds),b
   const order=["Мясо и рыба","Яйца и молочное","Крупы, хлеб, макароны","Овощи и фрукты","Соусы и масло","Мои продукты","Прочее"];
   const who=extra()?`на двоих (вторая порция ×${String(extra()).replace(".",",")})`:"на одного";
   return `<div class="head"><div class="t"><h1>Покупки</h1><span class="mut">Из меню: ${fmtDate(ds[0])}${ds.length>1?" — "+fmtDate(ds[ds.length-1]):""}, ${who}. Блюда на несколько порций — целой партией.</span></div></div>
-  <div class="row" style="margin-bottom:14px"><select id="shopRange" aria-label="Период">${[["today","Сегодня"],["tomorrow","Завтра"],["3","3 дня с сегодня"],["week","Неделя из «Меню на неделю»"]].map(([k,l])=>`<option value="${k}" ${shopRange===k?"selected":""}>${l}</option>`).join("")}</select><button class="btn" data-act="copyshop">Скопировать список</button><button class="btn sm" data-act="resetshop">Снять отметки</button></div><p class="msg" id="msg"></p>
+  <div class="row" style="margin-bottom:14px"><select id="shopRange" aria-label="Период">${[["today","Сегодня"],["tomorrow","Завтра"],["3","3 дня с сегодня"],["week","Неделя из «Меню на неделю»"]].map(([k,l])=>`<option value="${k}" ${shopRange===k?"selected":""}>${l}</option>`).join("")}</select><button class="btn" data-act="copyshop">Скопировать список</button><button class="btn sm" data-act="resetshop">Снять отметки</button><button class="btn" data-act="expshop">Скачать список</button></div>${expOpen==="shop"?expPanel("shop"):'<p class="msg" id="msg"></p>'}
   ${pr&&items.length?`<div class="card ${wk&&bud&&total>bud?"":"task"}" style="margin-bottom:16px"><div class="row" style="justify-content:space-between"><div><span class="mut">Примерно к оплате</span><div class="big">${rub(total)}</div></div>${wk&&bud?`<div style="flex:1 1 220px"><b>${total<=bud?"Укладываемся: остаётся "+rub(bud-total):"Больше бюджета на "+rub(total-bud)}</b><div class="bar" style="margin-top:6px"><i style="width:${Math.min(total/bud,1)*100}%;${total>bud?"background:var(--warn)":""}"></i></div><span class="mut">Бюджет ${rub(bud)} в неделю</span></div>`:""}</div><p class="mut" style="margin:8px 0 0">Цены примерные${unpriced?`, у ${unpriced} продуктов цены нет`:""}. В магазине упаковки бывают больше — остатки пойдут на следующую неделю.</p></div>`:""}
   ${items.length?`<div class="cols">${order.filter(g=>groups[g]).map(g=>`<div class="card shop-g"><h3>${esc(g)}</h3>${groups[g].sort((a,b)=>a.n.localeCompare(b.n)).map(e=>{const key=e.n+"|"+e.u;const got=!!S.shopGot[key];return `<div class="shop-i${got?" got":""}"><input type="checkbox" data-got="${esc(key)}" ${got?"checked":""} style="width:22px;height:22px;min-height:0" aria-label="Куплено: ${esc(e.n)}"><span style="flex:1">${esc(e.n)}</span><span class="num">${fmtQ(e.q,e.u)}${pr&&e.cost!=null?" · "+rub(e.cost):""}</span><button class="btn sm" data-pantry="${esc(e.n)}" title="Уже есть дома — не покупать">дома</button></div>`;}).join("")}</div>`).join("")}
   ${home.length?`<div class="card"><h3>Есть дома — не покупаем</h3>${home.map(e=>`<div class="shop-i"><span style="flex:1">${esc(e.n)}</span><span class="num">${fmtQ(e.q,e.u)}</span><button class="btn sm" data-pantry="${esc(e.n)}">купить</button></div>`).join("")}<p class="mut">Закончится — нажми «купить», и продукт вернётся в список и в сумму.</p></div>`:""}
@@ -549,13 +549,114 @@ function saveMy(){const v=id=>$(id).value.trim();const meals=[...document.queryS
   S.my=S.my||[];const i=S.my.findIndex(x=>x.id===r.id);i<0?S.my.push(r):S.my[i]=r;myForm=null;rebuildRM();save();render();}
 
 
+/* ---------- Экспорт картинкой и PDF ---------- */
+const XC={bg:"#f5f4f1",card:"#ffffff",ink:"#27324d",mut:"#6b7183",line:"#2b2f3a",hi:"#f2cf5b",task:"#fbf0c9",track:"#eceaf2",dash:"#c9ced8"};
+let expOpen=null;
+function puhSvgString(px){const sym=document.getElementById("puh"),defs=[...document.querySelectorAll("svg defs filter")].map(f=>f.outerHTML).join("");
+  const css=".pl{stroke:#2b2f3a}.pmoon{fill:transparent}.pshadow{fill:#dcd6ea}.pbody{fill:#c9ced8}.pbelly{fill:#dfe2e8}";
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${Math.round(px*130/140)}" viewBox="0 0 140 130"><style>${css}</style><defs>${defs}</defs>${sym.innerHTML}${POSE.hello[0]}${EYES.open}</svg>`;}
+function loadPuh(px){return new Promise(res=>{const img=new Image();img.onload=()=>res(img);img.onerror=()=>res(null);img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(puhSvgString(px));});}
+async function fontsReady(){try{await Promise.all(["64px Pangolin","34px Pangolin","700 24px Nunito","800 24px Nunito","600 20px Nunito","400 20px Nunito"].map(f=>document.fonts.load(f)));}catch(e){}}
+function wrapText(ctx,text,maxW){const words=String(text).split(/\s+/);const lines=[];let cur="";for(const w of words){const t=cur?cur+" "+w:w;if(ctx.measureText(t).width<=maxW||!cur)cur=t;else{lines.push(cur);cur=w;}}if(cur)lines.push(cur);return lines;}
+function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+const F={title:"64px Pangolin, cursive",h2:"34px Pangolin, cursive",day:"800 28px Nunito, sans-serif",b:"700 23px Nunito, sans-serif",lab:"800 19px Nunito, sans-serif",s:"600 19px Nunito, sans-serif",n:"400 21px Nunito, sans-serif"};
+/* Блок = {h, draw(ctx,x,y,w)}; раскладка по колонкам с точками разрыва между рядами */
+function measureDayCard(ctx,s,w){const d=peek(s)||{items:[]},n=dnum(s),pad=24,inner=w-pad*2,rows=[];let h=pad;
+  rows.push({t:"head",y:h});h+=36;rows.push({t:"sum",y:h});h+=30;
+  for(const[m,l]of MEALS){const its=d.items.filter(i=>i.slot===m);if(!its.length)continue;h+=14;rows.push({t:"lab",y:h,l,k:sumK(its)});h+=28;
+    for(const it of its){ctx.font=F.b;const r=it.rid?RM[it.rid]:null;const name=rn(it);const lines=wrapText(ctx,name,inner-110-(it.carry?110:0));rows.push({t:"it",y:h,lines,it,r});h+=lines.length*29;
+      if(r?.portion){rows.push({t:"por",y:h,txt:(extra()?"тебе ":"")+"≈ "+portTxt(r)+(extra()?" · мужу ≈ "+portTxt(r,extra()):"")});h+=26;}h+=6;}}
+  if(!d.items.length){rows.push({t:"empty",y:h});h+=34;}
+  h+=pad-6;
+  return{h,draw(c,x,y){c.fillStyle=XC.card;c.strokeStyle=XC.line;c.lineWidth=2.5;rr(c,x,y,w,h,24);c.fill();c.stroke();
+    for(const r of rows){const yy=y+r.y;c.textBaseline="top";
+      if(r.t==="head"){c.font=F.day;c.fillStyle=XC.ink;c.fillText(`${WD[parse(s).getDay()]}, ${fmtDate(s)}`,x+pad,yy);if(n>=1&&n<=30){c.font=F.s;c.fillStyle=XC.mut;c.textAlign="right";c.fillText("день "+n,x+w-pad,yy+6);c.textAlign="left";}}
+      if(r.t==="sum"){c.font=F.s;c.fillStyle=XC.mut;c.fillText(`${sumK(d.items)} ккал · ${sumP(d.items)} г белка${hasPrices()&&d.items.length?" · ≈ "+rub(dayCost(d.items)):""}`,x+pad,yy);}
+      if(r.t==="lab"){c.strokeStyle=XC.dash;c.lineWidth=1.5;c.setLineDash([6,6]);c.beginPath();c.moveTo(x+pad,yy-8);c.lineTo(x+w-pad,yy-8);c.stroke();c.setLineDash([]);c.font=F.lab;c.fillStyle=XC.mut;c.fillText(r.l,x+pad,yy);c.textAlign="right";c.fillText(r.k+" ккал",x+w-pad,yy);c.textAlign="left";}
+      if(r.t==="it"){c.font=F.b;c.fillStyle=XC.ink;r.lines.forEach((ln,i)=>c.fillText(ln,x+pad,yy+i*29));
+        if(r.it.carry){const lw=c.measureText(r.lines[r.lines.length-1]).width;c.font="700 16px Nunito, sans-serif";const tx=x+pad+lw+10,ty=yy+(r.lines.length-1)*29+3;const tw=c.measureText("остатки").width+18;c.fillStyle=XC.task;rr(c,tx,ty,tw,22,11);c.fill();c.fillStyle=XC.ink;c.fillText("остатки",tx+9,ty+3);}
+        c.font=F.s;c.fillStyle=XC.mut;c.textAlign="right";c.fillText(rk(r.it)+" ккал",x+w-pad,yy+3);c.textAlign="left";}
+      if(r.t==="por"){c.font=F.s;c.fillStyle=XC.mut;c.fillText(r.txt,x+pad,yy);}
+      if(r.t==="empty"){c.font=F.n;c.fillStyle=XC.mut;c.fillText("Пока пусто",x+pad,yy);}}}};}
+function batchPlan(ds){const out=[];ds.forEach((s,idx)=>{for(const it of(peek(s)?.items||[])){const r=RM[it.rid];if(!isBatch(r)||it.carry)continue;
+  let days=1;for(let k=idx+1;k<ds.length;k++){if(peek(ds[k])?.items.some(i=>i.rid===it.rid&&i.carry&&i.slot===it.slot))days++;else break;}out.push({s,r,days});}});return out;}
+function measureNote(ctx,ds,w){const plan=batchPlan(ds),pad=24,lines=[];ctx.font=F.n;
+  for(const p of plan){wrapText(ctx,`${WD[parse(p.s).getDay()]}: ${p.r.name}${p.days>1?" — на "+p.days+" дня":""}`,w-pad*2-20).forEach((l,i)=>lines.push({l,first:i===0}));}
+  const h=pad+46+Math.max(1,lines.length)*30+pad;
+  return{h,draw(c,x,y){c.fillStyle=XC.task;rr(c,x,y,w,h,24);c.fill();c.textBaseline="top";c.font=F.h2;c.fillStyle=XC.ink;c.fillText("План готовки",x+pad,y+pad-4);
+    c.font=F.n;if(!lines.length){c.fillStyle=XC.mut;c.fillText("Заготовок на этой неделе нет",x+pad,y+pad+46);}
+    lines.forEach((ln,i)=>{const yy=y+pad+46+i*30;if(ln.first){c.fillStyle=XC.ink;c.beginPath();c.arc(x+pad+6,yy+12,4,0,7);c.fill();}c.fillStyle=XC.ink;c.fillText(ln.l,x+pad+20,yy);});}};}
+async function renderSheet(kind){await fontsReady();const W=1240,M=70,G=28,colW=(W-M*2-G)/2;
+  const meas=document.createElement("canvas").getContext("2d");
+  const puhImg=await loadPuh(170);
+  let headH=200,blocks=[];const ds=kind==="week"?weekDates():shopDates();
+  const sub=`${fmtDate(ds[0])}${ds.length>1?" — "+fmtDate(ds[ds.length-1]):""}${extra()?" · на двоих":""}`;
+  if(kind==="week"){blocks=ds.map(s=>measureDayCard(meas,s,colW));blocks.push(measureNote(meas,ds,colW));}
+  else blocks=measureShop(meas,colW);
+  /* ряды по 2 карточки (меню) или колонки-«кирпичи» (покупки) */
+  const placed=[],breaks=[headH];let H=headH;
+  if(kind==="week"){for(let i=0;i<blocks.length;i+=2){const a=blocks[i],b=blocks[i+1],rh=Math.max(a.h,b?b.h:0);placed.push([a,M,H]);if(b)placed.push([b,M+colW+G,H]);H+=rh+G;breaks.push(H-G/2);}}
+  else{const col=[H,H];for(const b of blocks){const ci=col[0]<=col[1]?0:1;placed.push([b,M+ci*(colW+G),col[ci]]);col[ci]+=b.h+G;breaks.push(col[ci]-G/2);}H=Math.max(...col);}
+  H+=60;const cv=document.createElement("canvas");cv.width=W;cv.height=Math.ceil(H);const c=cv.getContext("2d");
+  c.fillStyle=XC.bg;c.fillRect(0,0,W,H);
+  c.fillStyle=XC.hi;c.fillRect(0,0,W,10);
+  c.textBaseline="top";c.font=F.title;c.fillStyle=XC.ink;c.fillText(kind==="week"?"Меню на неделю":"Список покупок",M,52);
+  c.font=F.s;c.fillStyle=XC.mut;c.fillText(sub,M,128);
+  if(hasPrices()){const sh=shopFor(kind==="week"?ds:ds),bud=budget();c.font=F.b;c.fillStyle=XC.ink;c.fillText(`Покупки ≈ ${rub(sh.total)}${bud&&(kind==="week"||shopRange==="week")?" из "+rub(bud):""}`,M,154);}
+  if(puhImg)c.drawImage(puhImg,W-M-170,24,170,158);
+  for(const[b,x,y]of placed)b.draw(c,x,y);
+  c.font="600 17px Nunito, sans-serif";c.fillStyle=XC.mut;c.fillText("Челлендж 30 · с Пухом",M,H-40);
+  return{cv,breaks:breaks.concat([H])};}
+function measureShop(ctx,w){const{items,spice}=shopFor(shopDates()),pr=hasPrices(),pad=22,groups={};items.filter(e=>!e.home).forEach(e=>(groups[e.g]=groups[e.g]||[]).push(e));
+  const order=["Мясо и рыба","Яйца и молочное","Крупы, хлеб, макароны","Овощи и фрукты","Соусы и масло","Мои продукты","Прочее"],out=[];
+  for(const g of order){if(!groups[g])continue;const list=groups[g].sort((a,b)=>a.n.localeCompare(b.n));const rows=[];let h=pad+48;ctx.font=F.b;
+    for(const e of list){const lines=wrapText(ctx,e.n,w-pad*2-44-150);rows.push({e,lines,y:h});h+=Math.max(lines.length,pr&&e.cost!=null?2:1)*28+10;}
+    h+=pad-8;out.push({h,draw(c,x,y){c.fillStyle=XC.card;c.strokeStyle=XC.line;c.lineWidth=2.5;rr(c,x,y,w,h,24);c.fill();c.stroke();c.textBaseline="top";c.font=F.h2;c.fillStyle=XC.ink;c.fillText(g,x+pad,y+pad-4);
+      for(const r of rows){const yy=y+r.y;c.strokeStyle=XC.line;c.lineWidth=2;rr(c,x+pad,yy+1,24,24,6);c.stroke();c.font=F.b;c.fillStyle=XC.ink;r.lines.forEach((l,i)=>c.fillText(l,x+pad+38,yy+i*28));
+        c.textAlign="right";c.font=F.b;c.fillText(fmtQ(r.e.q,r.e.u),x+w-pad,yy);if(pr&&r.e.cost!=null){c.font=F.s;c.fillStyle=XC.mut;c.fillText("≈ "+rub(r.e.cost),x+w-pad,yy+28);}c.textAlign="left";
+        if(r.lines.length===1&&pr&&r.e.cost!=null){/* место под цену */}}}});
+    if(pr)out[out.length-1].h+=0;}
+  const home=[...new Set(items.filter(e=>e.home).map(e=>e.n))],extraTxt=[...(home.length?["Есть дома: "+home.join(", ")]:[]),...(spice.length?["Специи: "+spice.join(", ")]:[])];
+  if(extraTxt.length){ctx.font=F.n;const lines=extraTxt.flatMap(t=>wrapText(ctx,t,w-44));const h=22+lines.length*28+22;out.push({h,draw(c,x,y){c.fillStyle=XC.task;rr(c,x,y,w,h,24);c.fill();c.textBaseline="top";c.font=F.n;c.fillStyle=XC.ink;lines.forEach((l,i)=>c.fillText(l,x+22,y+22+i*28));}});}
+  if(!out.length)out.push({h:90,draw(c,x,y){c.textBaseline="top";c.font=F.n;c.fillStyle=XC.mut;c.fillText("В этих днях пока нет блюд из базы",x,y+20);}});
+  return out;}
+const toBlob=(cv,type,q)=>new Promise(r=>cv.toBlob(r,type,q));
+async function makePdf(cv,breaks){/* режем на листы A4 по безопасным границам */
+  const W=cv.width,pageH=Math.round(W*297/210),pages=[];let top=0;
+  while(top<cv.height-5){let lim=top+pageH;if(lim>=cv.height){pages.push([top,cv.height]);break;}
+    const cand=breaks.filter(b=>b>top+pageH*0.35&&b<=lim);const cut=cand.length?Math.max(...cand):lim;pages.push([top,cut]);top=cut;}
+  const enc=new TextEncoder(),parts=[],offs=[];let len=0;const push=x=>{const u=typeof x==="string"?enc.encode(x):x;parts.push(u);len+=u.length;};
+  const obj=(id,body)=>{offs[id]=len;push(`${id} 0 obj\n`);body();push("\nendobj\n");};
+  push("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+  const n=pages.length,pw=595.28,kids=pages.map((_,i)=>`${3+i*3} 0 R`).join(" ");
+  obj(1,()=>push("<< /Type /Catalog /Pages 2 0 R >>"));obj(2,()=>push(`<< /Type /Pages /Kids [${kids}] /Count ${n} >>`));
+  for(let i=0;i<n;i++){const[t,b]=pages[i],h=b-t,pc=document.createElement("canvas");pc.width=W;pc.height=pageH;const x=pc.getContext("2d");x.fillStyle=XC.bg;x.fillRect(0,0,W,pageH);x.drawImage(cv,0,t,W,h,0,0,W,h);
+    const jpg=new Uint8Array(await(await toBlob(pc,"image/jpeg",0.9)).arrayBuffer());const ph=pw*297/210,pid=3+i*3;
+    obj(pid,()=>push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph.toFixed(2)}] /Resources << /XObject << /Im${i} ${pid+1} 0 R >> >> /Contents ${pid+2} 0 R >>`));
+    obj(pid+1,()=>{push(`<< /Type /XObject /Subtype /Image /Width ${W} /Height ${pageH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`);push(jpg);push("\nendstream");});
+    const cs=`q ${pw} 0 0 ${ph.toFixed(2)} 0 0 cm /Im${i} Do Q`;obj(pid+2,()=>push(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`));}
+  const xref=len,count=3+n*3;push(`xref\n0 ${count}\n0000000000 65535 f \n`);for(let i=1;i<count;i++)push(String(offs[i]).padStart(10,"0")+" 00000 n \n");
+  push(`trailer\n<< /Size ${count} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  return new Blob(parts,{type:"application/pdf"});}
+async function exportSheet(kind,fmt){toast("Готовлю файл…");const el=$("msg");if(el)el.textContent="Готовлю файл…";
+  try{const{cv,breaks}=await renderSheet(kind);let blob,ext;
+    if(fmt==="pdf"){blob=await makePdf(cv,breaks);ext="pdf";}else if(fmt==="jpg"){blob=await toBlob(cv,"image/jpeg",0.92);ext="jpg";}else{blob=await toBlob(cv,"image/png");ext="png";}
+    const name=(kind==="week"?"menu-":"pokupki-")+weekDates()[0]+"."+ext;
+    if(fmt.startsWith("share")){const file=new File([blob],name,{type:blob.type});if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:kind==="week"?"Меню на неделю":"Список покупок"});if($("msg"))$("msg").textContent="";return;}}
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);
+    if($("msg"))$("msg").textContent="Файл сохранён: "+name;}
+  catch(e){if(e?.name==="AbortError"){if($("msg"))$("msg").textContent="";return;}if($("msg")){$("msg").textContent="Не получилось сделать файл";$("msg").className="msg err";}}}
+window.__c30={renderSheet:(k)=>renderSheet(k),makePdf:(c,b)=>makePdf(c,b)};
+function expPanel(kind){const share=!!navigator.canShare&&!!window.File&&(()=>{try{return navigator.canShare({files:[new File(["x"],"x.png",{type:"image/png"})]});}catch(e){return false;}})();
+  return expOpen===kind?`<div class="card task" style="margin-bottom:14px"><b>Скачать ${kind==="week"?"меню":"список покупок"}</b><div class="row" style="margin-top:8px"><button class="btn pri" data-exp="${kind}" data-fmt="png">PNG</button><button class="btn" data-exp="${kind}" data-fmt="jpg">JPG</button><button class="btn" data-exp="${kind}" data-fmt="pdf">PDF для печати</button>${share?`<button class="btn" data-exp="${kind}" data-fmt="share-png">Поделиться</button>`:""}<button class="btn sm" data-act="expclose">Закрыть</button></div><p class="msg" id="msg"></p></div>`:"";}
+
 /* ---------- Тема ---------- */
 const mq=matchMedia("(prefers-color-scheme: dark)");
 function applyTheme(){const dark=S.theme==="dark"||(S.theme!=="light"&&mq.matches);document.documentElement.dataset.mode=dark?"dark":"light";}
 mq.addEventListener?.("change",applyTheme);
 
 /* ---------- События ---------- */
-function route(){weekWipeAsk=false;let v=location.hash.slice(1);if(!VIEWS.some(x=>x[0]===v)&&v!=="more"&&v!=="setup")v="today";view=v;render();if(openRid&&v==="recipes"){const el=$("r-"+openRid);if(el)el.scrollIntoView({block:"start"});}window.scrollTo?.(0,0);}
+function route(){weekWipeAsk=false;expOpen=null;let v=location.hash.slice(1);if(!VIEWS.some(x=>x[0]===v)&&v!=="more"&&v!=="setup")v="today";view=v;render();if(openRid&&v==="recipes"){const el=$("r-"+openRid);if(el)el.scrollIntoView({block:"start"});}window.scrollTo?.(0,0);}
 addEventListener("hashchange",route);
 function go(v){if(location.hash==="#"+v)route();else location.hash=v;}
 function readFile(input,cb){const f=input.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{cb(JSON.parse(r.result));}catch(e){toast("Это не похоже на JSON-файл",true);}input.value="";};r.readAsText(f);}
@@ -572,6 +673,7 @@ document.addEventListener("click",e=>{
   if(ds.w){const d=D(cur);d.water=d.water===+ds.w?+ds.w-1:+ds.w;save();render();return;}
   if(ds.train){const d=D(cur);d.train=d.train===ds.train?null:ds.train;save();render();return;}
   if(ds.rf){rf=ds.rf;render();return;}
+  if(ds.exp){exportSheet(ds.exp,ds.fmt);return;}
   if(ds.pantry){const pm=Object.assign({},pantryMap());pm[ds.pantry]?delete pm[ds.pantry]:pm[ds.pantry]=1;S.pantry=pm;costVer++;save();render();return;}
   if(ds.trw!==undefined){trWeek=+ds.trw;render();return;}
   if(ds.clearday){D(ds.clearday).items=[];save();render();return;}
@@ -603,6 +705,9 @@ document.addEventListener("click",e=>{
     case"resetshop":S.shopGot={};save();render();return;
     case"copyshop":{const{items:all,spice}=shopFor(shopDates());const items=all.filter(e=>!e.home);const txt=items.sort((a,b)=>a.g.localeCompare(b.g)||a.n.localeCompare(b.n)).map(e=>"— "+e.n+": "+fmtQ(e.q,e.u)).join("\n")+(spice.length?"\nСпеции: "+spice.join(", "):"");
       navigator.clipboard?.writeText(txt).then(()=>toast("Список скопирован"),()=>toast("Не получилось скопировать",true));return;}
+    case"expweek":expOpen=expOpen==="week"?null:"week";render();return;
+    case"expshop":expOpen=expOpen==="shop"?null:"shop";render();return;
+    case"expclose":expOpen=null;render();return;
     case"resetprices":S.priceOv={};costVer++;save();render();return;
     case"resetsched":S.sched={};save();render();return;
     case"notif":Notification.requestPermission?.().then(()=>render());return;
