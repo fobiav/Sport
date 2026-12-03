@@ -388,7 +388,7 @@ function vRecipes(){
 function weekDates(){const f=S.weekFrom&&S.weekFrom>=addD(today(),-30)?S.weekFrom:today();return Array.from({length:7},(_,i)=>addD(f,i));}
 function vWeek(){const ds=weekDates();
   return `<div class="head"><div class="t"><h1>Меню на неделю</h1><span class="mut">${fmtDate(ds[0])} — ${fmtDate(ds[6])}. Плов, суп и другие заготовки готовятся партией: на следующие дни они встают в меню как «остатки». Закреплённые блюда остаются.</span></div>${puh("eat",100,"Пух с миской")}</div>
-  <div class="row" style="margin-bottom:14px"><button class="btn sm" data-wk="-7">‹ Неделя</button><button class="btn sm" data-wk="0">С сегодня</button><button class="btn sm" data-wk="7">Неделя ›</button><button class="btn pri" data-act="genweek">Составить пустые дни</button><button class="btn" data-act="regenweek">Пересоставить всё</button><button class="btn" data-act="wipeweek">${weekWipeAsk?"Точно стереть всю неделю?":"Стереть неделю"}</button><a class="btn" href="#shop" data-act="shopweek" style="text-decoration:none;display:inline-flex;align-items:center">Список покупок</a><button class="btn" data-act="expweek">Скачать меню</button></div>${expPanel("week")}
+  <div class="row" style="margin-bottom:14px"><button class="btn sm" data-wk="-7">‹ Неделя</button><button class="btn sm" data-wk="0">С сегодня</button><button class="btn sm" data-wk="7">Неделя ›</button><button class="btn pri" data-act="genweek">Составить пустые дни</button><button class="btn" data-act="regenweek">Пересоставить всё</button><button class="btn" data-act="wipeweek">${weekWipeAsk?"Точно стереть всю неделю?":"Стереть неделю"}</button><a class="btn" href="#shop" data-act="shopweek" style="text-decoration:none;display:inline-flex;align-items:center">Список покупок</a><button class="btn" data-act="expweek">Скачать меню</button><button class="btn" data-act="exprec">Скачать рецепты</button></div>${expPanel("week")}${expPanel("recipes")}
   ${hasPrices()?(()=>{const sh=shopFor(ds),bud=budget();return `<div class="card ${bud&&sh.total>bud?"":"task"}" style="margin-bottom:14px"><div class="row" style="justify-content:space-between"><span><b>Покупки на эти 7 дней ≈ ${rub(sh.total)}</b>${bud?` из ${rub(bud)}`:""}${extra()?" · на двоих":""}</span>${bud?`<span class="mut">${sh.total<=bud?"укладываемся":"больше бюджета на "+rub(sh.total-bud)}</span>`:""}</div>${bud?`<div class="bar" style="margin-top:8px"><i style="width:${Math.min(sh.total/bud,1)*100}%;${sh.total>bud?"background:var(--warn)":""}"></i></div>`:""}</div>`;})():""}
   <div class="week">${ds.map(s=>{const d=peek(s)||{items:[]};const n=dnum(s);return `<div class="card day"><div class="row" style="justify-content:space-between"><b>${WD[parse(s).getDay()]}, ${fmtDate(s)}</b><span class="num">${n>=1&&n<=30?"день "+n:""}</span></div><div class="mut">${sumK(d.items)} ккал · ${sumP(d.items)} г белка${hasPrices()&&d.items.length?" · ≈ "+rub(dayCost(d.items)):""}</div>${d.items.length?mealList(s,true):'<p class="mut">Пока пусто</p>'}<div class="row"><button class="btn sm" data-genday="${s}">${ico("dice",' width="16" height="16"')} Составить</button><button class="btn sm" data-day="${s}">Открыть</button>${d.items.length?`<button class="btn sm" data-clearday="${s}">Стереть день</button>`:""}</div></div>`;}).join("")}</div>`;
 }
@@ -589,20 +589,23 @@ function measureNote(ctx,ds,w){const plan=batchPlan(ds),pad=24,lines=[];ctx.font
 async function renderSheet(kind){await fontsReady();const W=1240,M=70,G=28,colW=(W-M*2-G)/2;
   const meas=document.createElement("canvas").getContext("2d");
   const puhImg=await loadPuh(170);
-  let headH=200,blocks=[];const ds=kind==="week"?weekDates():shopDates();
+  let headH=200,blocks=[];const ds=kind==="shop"?shopDates():weekDates();
   const sub=`${fmtDate(ds[0])}${ds.length>1?" — "+fmtDate(ds[ds.length-1]):""}${extra()?" · на двоих":""}`;
   if(kind==="week"){blocks=ds.map(s=>measureDayCard(meas,s,colW));blocks.push(measureNote(meas,ds,colW));}
+  else if(kind==="recipes")blocks=measureRecipes(meas,W-M*2);
   else blocks=measureShop(meas,colW);
   /* ряды по 2 карточки (меню) или колонки-«кирпичи» (покупки) */
   const placed=[],breaks=[headH];let H=headH;
   if(kind==="week"){for(let i=0;i<blocks.length;i+=2){const a=blocks[i],b=blocks[i+1],rh=Math.max(a.h,b?b.h:0);placed.push([a,M,H]);if(b)placed.push([b,M+colW+G,H]);H+=rh+G;breaks.push(H-G/2);}}
+  else if(kind==="recipes"){for(const b of blocks){placed.push([b,M,H]);H+=b.h+G;breaks.push(H-G/2);}}
   else{const col=[H,H];for(const b of blocks){const ci=col[0]<=col[1]?0:1;placed.push([b,M+ci*(colW+G),col[ci]]);col[ci]+=b.h+G;breaks.push(col[ci]-G/2);}H=Math.max(...col);}
   H+=60;const cv=document.createElement("canvas");cv.width=W;cv.height=Math.ceil(H);const c=cv.getContext("2d");
   c.fillStyle=XC.bg;c.fillRect(0,0,W,H);
   c.fillStyle=XC.hi;c.fillRect(0,0,W,10);
-  c.textBaseline="top";c.font=F.title;c.fillStyle=XC.ink;c.fillText(kind==="week"?"Меню на неделю":"Список покупок",M,52);
+  c.textBaseline="top";c.font=F.title;c.fillStyle=XC.ink;c.fillText({week:"Меню на неделю",recipes:"Рецепты на неделю",shop:"Список покупок"}[kind],M,52);
   c.font=F.s;c.fillStyle=XC.mut;c.fillText(sub,M,128);
-  if(hasPrices()){const sh=shopFor(kind==="week"?ds:ds),bud=budget();c.font=F.b;c.fillStyle=XC.ink;c.fillText(`Покупки ≈ ${rub(sh.total)}${bud&&(kind==="week"||shopRange==="week")?" из "+rub(bud):""}`,M,154);}
+  if(kind==="recipes"){c.font=F.b;c.fillStyle=XC.ink;c.fillText(`${weekRecipeList(ds).length} блюд · продукты уже пересчитаны на ваши порции`,M,154);}
+  else if(hasPrices()){const sh=shopFor(ds),bud=budget();c.font=F.b;c.fillStyle=XC.ink;c.fillText(`Покупки ≈ ${rub(sh.total)}${bud&&(kind==="week"||shopRange==="week")?" из "+rub(bud):""}`,M,154);}
   if(puhImg)c.drawImage(puhImg,W-M-170,24,170,158);
   for(const[b,x,y]of placed)b.draw(c,x,y);
   c.font="600 17px Nunito, sans-serif";c.fillStyle=XC.mut;c.fillText("Челлендж 30 · с Пухом",M,H-40);
@@ -619,6 +622,29 @@ function measureShop(ctx,w){const{items,spice}=shopFor(shopDates()),pr=hasPrices
   const home=[...new Set(items.filter(e=>e.home).map(e=>e.n))],extraTxt=[...(home.length?["Есть дома: "+home.join(", ")]:[]),...(spice.length?["Специи: "+spice.join(", ")]:[])];
   if(extraTxt.length){ctx.font=F.n;const lines=extraTxt.flatMap(t=>wrapText(ctx,t,w-44));const h=22+lines.length*28+22;out.push({h,draw(c,x,y){c.fillStyle=XC.task;rr(c,x,y,w,h,24);c.fill();c.textBaseline="top";c.font=F.n;c.fillStyle=XC.ink;lines.forEach((l,i)=>c.fillText(l,x+22,y+22+i*28));}});}
   if(!out.length)out.push({h:90,draw(c,x,y){c.textBaseline="top";c.font=F.n;c.fillStyle=XC.mut;c.fillText("В этих днях пока нет блюд из базы",x,y+20);}});
+  return out;}
+function weekRecipeList(ds){const seen=new Map();ds.forEach(s=>{for(const it of(peek(s)?.items||[])){const r=RM[it.rid];if(!r||it.carry||!r.steps?.length)continue;
+  const e=seen.get(r.id)||{r,when:[]};e.when.push(`${WD[parse(s).getDay()]}, ${(MEALS.find(m=>m[0]===it.slot)||["",""])[1].toLowerCase()}`);seen.set(r.id,e);}});return[...seen.values()];}
+function recipeScale(r){const opts=scaleOpts(r),sel=Math.min(S.scaleSel?.[r.id]??(isBatch(r)?Math.max(0,opts.findIndex(o=>o[2])):(extra()?1:0)),opts.length-1);return opts[sel];}
+function measureRecipes(ctx,w){const ds=weekDates(),list=weekRecipeList(ds),pad=26,out=[];
+  for(const{r,when}of list){const[lab,f]=recipeScale(r),lw=Math.round((w-pad*2)*0.38),rw=w-pad*2-lw-28;
+    ctx.font=F.day;const title=wrapText(ctx,r.name,w-pad*2-10);
+    ctx.font=F.n;const ing=r.ingredients.map(g=>({t:g.n,q:g.q!=null&&g.u?fmtQ(g.q*f,g.u):""}));const ingL=ing.map(g=>({lines:wrapText(ctx,g.t,lw-(g.q?120:0)-14),q:g.q}));
+    const steps=r.steps.map(x=>wrapText(ctx,x,rw-34));const tip=r.tip?wrapText(ctx,r.tip,w-pad*2-28):[];
+    const top=pad+title.length*36+8+28+34;let hl=34,hr=34;ingL.forEach(g=>hl+=g.lines.length*28+6);steps.forEach(st=>hr+=st.length*28+10);
+    const h=top+Math.max(hl,hr)+(tip.length?tip.length*28+34:0)+pad;
+    out.push({h,draw(c,x,y){c.fillStyle=XC.card;c.strokeStyle=XC.line;c.lineWidth=2.5;rr(c,x,y,w,h,24);c.fill();c.stroke();c.textBaseline="top";
+      let yy=y+pad;c.font=F.day;c.fillStyle=XC.ink;title.forEach((l,i)=>c.fillText(l,x+pad,yy+i*36));yy+=title.length*36+4;
+      c.font=F.s;c.fillStyle=XC.mut;c.fillText(`${when.join(" · ")}`,x+pad,yy);yy+=28;
+      const tags=[`${r.kcal} ккал`,`${r.protein} г белка`,...(r.portion?[`порция ≈ ${portTxt(r)}`]:[]),...(r.time?[`${r.time} мин`]:[]),r.tool].filter(Boolean);let tx=x+pad;c.font="700 17px Nunito, sans-serif";
+      tags.forEach((t,i)=>{const tw=c.measureText(t).width+20;c.fillStyle=i<2?XC.task:XC.track;rr(c,tx,yy,tw,26,13);c.fill();c.fillStyle=XC.ink;c.fillText(t,tx+10,yy+4);tx+=tw+8;});yy+=34;
+      const lx=x+pad,rx=x+pad+lw+28;let ly=yy,ry=yy;
+      c.font=F.lab;c.fillStyle=XC.mut;c.fillText("Продукты: "+lab.toLowerCase(),lx,ly);ly+=34;c.fillText("Как готовить",rx,ry);ry+=34;
+      c.font=F.n;ingL.forEach(g=>{c.fillStyle=XC.ink;c.beginPath();c.arc(lx+5,ly+12,3.5,0,7);c.fill();g.lines.forEach((l,i)=>c.fillText(l,lx+16,ly+i*28));if(g.q){c.font="700 21px Nunito, sans-serif";c.textAlign="right";c.fillText(g.q,lx+lw,ly);c.textAlign="left";c.font=F.n;}ly+=g.lines.length*28+6;});
+      c.strokeStyle=XC.dash;c.lineWidth=1.5;c.setLineDash([6,6]);c.beginPath();c.moveTo(rx-14,yy);c.lineTo(rx-14,yy+Math.max(hl,hr)-10);c.stroke();c.setLineDash([]);
+      steps.forEach((st,i)=>{c.fillStyle=XC.hi;c.beginPath();c.arc(rx+12,ry+12,13,0,7);c.fill();c.fillStyle=XC.ink;c.font="800 16px Nunito, sans-serif";c.textAlign="center";c.fillText(String(i+1),rx+12,ry+3);c.textAlign="left";c.font=F.n;st.forEach((l,j)=>c.fillText(l,rx+34,ry+j*28));ry+=st.length*28+10;});
+      if(tip.length){const ty=Math.max(ly,ry)+8;c.fillStyle=XC.task;rr(c,x+pad,ty,w-pad*2,tip.length*28+20,14);c.fill();c.fillStyle=XC.ink;c.font=F.n;tip.forEach((l,i)=>c.fillText(l,x+pad+14,ty+10+i*28));}}});}
+  if(!out.length)out.push({h:90,draw(c,x,y){c.textBaseline="top";c.font=F.n;c.fillStyle=XC.mut;c.fillText("В меню этой недели пока нет блюд с рецептами",x,y+20);}});
   return out;}
 const toBlob=(cv,type,q)=>new Promise(r=>cv.toBlob(r,type,q));
 async function makePdf(cv,breaks){/* режем на листы A4 по безопасным границам */
@@ -641,14 +667,14 @@ async function makePdf(cv,breaks){/* режем на листы A4 по безо
 async function exportSheet(kind,fmt){toast("Готовлю файл…");const el=$("msg");if(el)el.textContent="Готовлю файл…";
   try{const{cv,breaks}=await renderSheet(kind);let blob,ext;
     if(fmt==="pdf"){blob=await makePdf(cv,breaks);ext="pdf";}else if(fmt==="jpg"){blob=await toBlob(cv,"image/jpeg",0.92);ext="jpg";}else{blob=await toBlob(cv,"image/png");ext="png";}
-    const name=(kind==="week"?"menu-":"pokupki-")+weekDates()[0]+"."+ext;
-    if(fmt.startsWith("share")){const file=new File([blob],name,{type:blob.type});if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:kind==="week"?"Меню на неделю":"Список покупок"});if($("msg"))$("msg").textContent="";return;}}
+    const name=({week:"menu-",recipes:"recepty-",shop:"pokupki-"}[kind])+weekDates()[0]+"."+ext;
+    if(fmt.startsWith("share")){const file=new File([blob],name,{type:blob.type});if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:{week:"Меню на неделю",recipes:"Рецепты на неделю",shop:"Список покупок"}[kind]});if($("msg"))$("msg").textContent="";return;}}
     const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);
     if($("msg"))$("msg").textContent="Файл сохранён: "+name;}
   catch(e){if(e?.name==="AbortError"){if($("msg"))$("msg").textContent="";return;}if($("msg")){$("msg").textContent="Не получилось сделать файл";$("msg").className="msg err";}}}
 window.__c30={renderSheet:(k)=>renderSheet(k),makePdf:(c,b)=>makePdf(c,b)};
 function expPanel(kind){const share=!!navigator.canShare&&!!window.File&&(()=>{try{return navigator.canShare({files:[new File(["x"],"x.png",{type:"image/png"})]});}catch(e){return false;}})();
-  return expOpen===kind?`<div class="card task" style="margin-bottom:14px"><b>Скачать ${kind==="week"?"меню":"список покупок"}</b><div class="row" style="margin-top:8px"><button class="btn pri" data-exp="${kind}" data-fmt="png">PNG</button><button class="btn" data-exp="${kind}" data-fmt="jpg">JPG</button><button class="btn" data-exp="${kind}" data-fmt="pdf">PDF для печати</button>${share?`<button class="btn" data-exp="${kind}" data-fmt="share-png">Поделиться</button>`:""}<button class="btn sm" data-act="expclose">Закрыть</button></div><p class="msg" id="msg"></p></div>`:"";}
+  return expOpen===kind?`<div class="card task" style="margin-bottom:14px"><b>Скачать ${{week:"меню",recipes:"рецепты недели",shop:"список покупок"}[kind]}</b><div class="row" style="margin-top:8px"><button class="btn pri" data-exp="${kind}" data-fmt="png">PNG</button><button class="btn" data-exp="${kind}" data-fmt="jpg">JPG</button><button class="btn" data-exp="${kind}" data-fmt="pdf">PDF для печати</button>${share?`<button class="btn" data-exp="${kind}" data-fmt="share-png">Поделиться</button>`:""}<button class="btn sm" data-act="expclose">Закрыть</button></div><p class="msg" id="msg"></p></div>`:"";}
 
 /* ---------- Тема ---------- */
 const mq=matchMedia("(prefers-color-scheme: dark)");
@@ -706,6 +732,7 @@ document.addEventListener("click",e=>{
     case"copyshop":{const{items:all,spice}=shopFor(shopDates());const items=all.filter(e=>!e.home);const txt=items.sort((a,b)=>a.g.localeCompare(b.g)||a.n.localeCompare(b.n)).map(e=>"— "+e.n+": "+fmtQ(e.q,e.u)).join("\n")+(spice.length?"\nСпеции: "+spice.join(", "):"");
       navigator.clipboard?.writeText(txt).then(()=>toast("Список скопирован"),()=>toast("Не получилось скопировать",true));return;}
     case"expweek":expOpen=expOpen==="week"?null:"week";render();return;
+    case"exprec":expOpen=expOpen==="recipes"?null:"recipes";render();return;
     case"expshop":expOpen=expOpen==="shop"?null:"shop";render();return;
     case"expclose":expOpen=null;render();return;
     case"resetprices":S.priceOv={};costVer++;save();render();return;
